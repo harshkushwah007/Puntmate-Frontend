@@ -3,18 +3,18 @@ import { PiCalendarDotsBold } from "react-icons/pi";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import axios from "axios";
-import ChangePasswordForm from "./ChangePasswordForm"; // ✅ import your component
+import ChangePasswordForm from "./ChangePasswordForm";
 
 const CustomDateInput = React.forwardRef(
   ({ value, onClick, className, ...rest }, ref) => (
     <div
       ref={ref}
       onClick={onClick}
-      className={`flex items-center bg-[#0C0C0C] text-[#c8c8c8] border rounded-lg justify-between px-3 py-3 text-xs gap-2 cursor-pointer ${className || ""}`}
+      className={`flex items-center text-[#c8c8c8] border border-gray-600 rounded-lg justify-between px-4 py-2.5 text-xs gap-2 cursor-pointer transition-colors duration-200 hover:border-blue-500 ${className || ""}`}
       {...rest}
     >
-      <span>{value || "DOB"}</span>
-      <PiCalendarDotsBold className="text-white" />
+      <span>{value || "Select Date of Birth"}</span>
+      <PiCalendarDotsBold className="text-gray-400" />
     </div>
   )
 );
@@ -23,9 +23,8 @@ const UpdateUserProfile = () => {
   const [dob, setDob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({ fullName: "", dob: "", email: "" });
-
-  // Toggle ChangePasswordForm
   const [showChangePw, setShowChangePw] = useState(false);
+  const [message, setMessage] = useState("");
 
   const token = localStorage.getItem("token");
   const userId = localStorage.getItem("userId");
@@ -33,13 +32,13 @@ const UpdateUserProfile = () => {
   const headers = {
     "api-key": "kajal",
     "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(token ? { Authorization: token } : {}),
   };
 
   useEffect(() => {
     const fetchUserData = async () => {
       if (!userId || userId === "undefined") {
-        alert("User not logged in!");
+        setMessage("User not logged in!");
         setLoading(false);
         return;
       }
@@ -59,7 +58,7 @@ const UpdateUserProfile = () => {
         setDob(user.dob ? new Date(user.dob) : null);
       } catch (error) {
         console.error("Error fetching user data:", error?.response?.data || error);
-        alert(error?.response?.data?.message || "Failed to fetch user data");
+        setMessage(error?.response?.data?.message || "Failed to fetch user data");
       } finally {
         setLoading(false);
       }
@@ -73,12 +72,12 @@ const UpdateUserProfile = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Profile update
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
+    setMessage("");
 
     if (!userId || userId === "undefined") {
-      alert("No valid userId found. Please log in again.");
+      setMessage("No valid userId found. Please log in again.");
       return;
     }
 
@@ -108,43 +107,57 @@ const UpdateUserProfile = () => {
         window.dispatchEvent(new Event("userUpdated"));
       }
 
-      alert("Profile updated successfully!");
+      setMessage("Profile updated successfully!");
     } catch (error) {
       console.error("Error updating profile:", error?.response?.data || error);
-      alert(error?.response?.data?.message || "Failed to update profile.");
+      setMessage(error?.response?.data?.message || "Failed to update profile.");
     }
   };
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen text-white">
-        Loading...
+      <div className="flex justify-center items-center min-h-screen text-white bg-[#262626]">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-gray-400 border-t-blue-500"></div>
       </div>
     );
   }
 
   return (
-    <div className="flex justify-center bg-[#262626] items-center min-h-screen rounded-lg">
-      <div className="w-full max-w-md rounded-lg bg-[#1D1D1D] shadow-md p-6">
-        <h2 className="text-2xl font-semibold mb-4 text-center">Update Profile</h2>
+    <div className="flex justify-center bg-[#262626] items-center min-h-screen p-4 sm:p-6">
+      <div className="w-full max-w-lg rounded-xl bg-[#1D1D1D] shadow-2xl p-6 sm:p-8">
+        <h2 className="text-3xl font-bold mb-6 text-center text-white">Update Profile</h2>
+        <p className="text-center text-sm text-gray-400 mb-6">Manage your personal information and password securely.</p>
 
         {/* Profile Update Form */}
-        <form onSubmit={handleProfileSubmit} className="space-y-4">
+        <form onSubmit={handleProfileSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium mb-1">Full Name</label>
+            <label className="block text-sm font-medium mb-1 text-gray-300">Full Name</label>
             <input
               type="text"
               name="fullName"
               value={formData.fullName}
               onChange={handleChange}
               placeholder="Enter your full name"
-              className="w-full border rounded-lg px-3 py-2 bg-[#0C0C0C] focus:outline-none"
+              className="w-full border border-gray-600 rounded-lg px-4 py-2.5 bg-[#0C0C0C] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-300">Email</label>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="Enter your email"
+              className="w-full border border-gray-600 rounded-lg px-4 py-2.5 bg-[#0C0C0C] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
               required
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="block text-sm font-medium mb-1">Date of Birth</label>
+            <label className="block text-sm font-medium mb-1 text-gray-300">Date of Birth</label>
             <DatePicker
               selected={dob}
               onChange={(date) => setDob(date)}
@@ -161,24 +174,13 @@ const UpdateUserProfile = () => {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="Enter your email"
-              className="w-full border rounded-lg px-3 py-2 bg-[#0C0C0C] focus:outline-none"
-              required
-            />
-          </div>
+          {message && <p className={`text-sm mt-2 text-center ${message.includes("success") ? "text-green-400" : "text-red-400"}`}>{message}</p>}
 
           <button
             type="submit"
-            className="w-full border hover:bg-gray-950 text-gray-200 font-semibold rounded-lg py-2 transition"
+            className="w-full bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg py-3 transition duration-300 ease-in-out transform shadow-lg"
           >
-            Update
+            Update Profile
           </button>
         </form>
 
@@ -186,18 +188,20 @@ const UpdateUserProfile = () => {
         <div className="mt-6">
           <button
             onClick={() => setShowChangePw((v) => !v)}
-            className="w-full border border-gray-500 hover:bg-gray-900 text-gray-200 font-semibold rounded-lg py-2 transition"
+            className="w-full border border-gray-600 hover:bg-gray-800 text-gray-300 font-semibold rounded-lg py-3 transition duration-300 ease-in-out"
           >
-            {showChangePw ? "Close Change Password" : "Change Password"}
+            {showChangePw ? "Hide Password Section" : "Change Password"}
           </button>
         </div>
 
-        {/* Reusable ChangePasswordForm */}
-        {showChangePw && (
-          <div className="mt-4 border border-gray-600 rounded-lg p-4 bg-[#0F0F0F]">
+        {/* Collapsible ChangePasswordForm */}
+        <div
+          className={`overflow-hidden transition-all duration-500 ease-in-out ${showChangePw ? "max-h-96 opacity-100 mt-4" : "max-h-0 opacity-0 mt-0"}`}
+        >
+          <div className="p-4 rounded-lg bg-[#0F0F0F]">
             <ChangePasswordForm userId={userId} />
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

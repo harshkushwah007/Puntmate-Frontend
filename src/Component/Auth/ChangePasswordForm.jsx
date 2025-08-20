@@ -12,6 +12,7 @@ const ChangePasswordForm = ({ userId }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setMessage("");
 
     if (newPassword !== confirmPassword) {
       setMessage("New password and confirm password do not match");
@@ -24,18 +25,13 @@ const ChangePasswordForm = ({ userId }) => {
     }
 
     setLoading(true);
-    setMessage("");
 
     try {
-      // Headers exactly like UpdateUserProfile
       const headers = {
         "Content-Type": "application/json",
         "api-key": "kajal",
-        Authorization: `Bearer ${token}`,
+        Authorization: token,
       };
-
-      // DEBUG: log headers
-      console.log("Sending change password request with headers:", headers);
 
       const res = await axios.post(
         `http://localhost:3000/api/v1/reset-password/change-password/${userId}`,
@@ -55,11 +51,11 @@ const ChangePasswordForm = ({ userId }) => {
       setConfirmPassword("");
     } catch (err) {
       console.error("Change password error:", err.response || err);
-      setMessage(
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Something went wrong"
-      );
+      if (err.response) {
+        setMessage(err.response.data.message || "Something went wrong");
+      } else {
+        setMessage("Network error or server is down");
+      }
     } finally {
       setLoading(false);
     }
@@ -67,38 +63,48 @@ const ChangePasswordForm = ({ userId }) => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <input
-        type="password"
-        placeholder="Current Password"
-        value={currentPassword}
-        onChange={(e) => setCurrentPassword(e.target.value)}
-        className="w-full border rounded-lg px-3 py-2 bg-[#0C0C0C] focus:outline-none"
-        required
-      />
-      <input
-        type="password"
-        placeholder="New Password"
-        value={newPassword}
-        onChange={(e) => setNewPassword(e.target.value)}
-        className="w-full border rounded-lg px-3 py-2 bg-[#0C0C0C] focus:outline-none"
-        required
-      />
-      <input
-        type="password"
-        placeholder="Confirm Password"
-        value={confirmPassword}
-        onChange={(e) => setConfirmPassword(e.target.value)}
-        className="w-full border rounded-lg px-3 py-2 bg-[#0C0C0C] focus:outline-none"
-        required
-      />
+      <div>
+        <label className="block text-sm font-medium mb-1 text-gray-400">Current Password</label>
+        <input
+          type="password"
+          placeholder="Enter current password"
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          className="w-full border border-gray-600 rounded-lg px-4 py-2.5 bg-[#0C0C0C] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+          required
+        />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1 text-gray-400">New Password</label>
+        <input
+          type="password"
+          placeholder="Enter new password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          className="w-full border border-gray-600 rounded-lg px-4 py-2.5 bg-[#0C0C0C] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+          required
+        />
+      </div>
+      <div>
+        <label className="block text-sm font-medium mb-1 text-gray-400">Confirm New Password</label>
+        <input
+          type="password"
+          placeholder="Re-enter new password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          className="w-full border border-gray-600 rounded-lg px-4 py-2.5 bg-[#0C0C0C] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+          required
+        />
+      </div>
+
       <button
         type="submit"
-        className={`w-full text-white px-4 py-2 ${loading ? "bg-gray-700" : "bg-blue-500"}`}
+        className={`w-full text-white font-semibold rounded-lg py-3 transition duration-300 ease-in-out ${loading ? "bg-gray-700 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"}`}
         disabled={loading}
       >
         {loading ? "Changing..." : "Change Password"}
       </button>
-      {message && <p className="text-sm mt-2 text-red-400">{message}</p>}
+      {message && <p className={`text-sm mt-2 text-center ${message.includes("success") ? "text-green-400" : "text-red-400"}`}>{message}</p>}
     </form>
   );
 };
