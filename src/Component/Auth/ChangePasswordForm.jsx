@@ -1,5 +1,5 @@
-import axios from "axios";
 import React, { useState } from "react";
+import api from "../../api"; // ✅ centralized axios instance
 
 const ChangePasswordForm = ({ userId }) => {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -20,7 +20,7 @@ const ChangePasswordForm = ({ userId }) => {
     }
 
     if (!token || !userId) {
-      setMessage("User not logged in or invalid userId");
+      setMessage("No valid user session found. Please log in again.");
       return;
     }
 
@@ -28,13 +28,12 @@ const ChangePasswordForm = ({ userId }) => {
 
     try {
       const headers = {
-        "Content-Type": "application/json",
         "api-key": "kajal",
-        Authorization: token,
+        Authorization: `Bearer ${token}`, // ✅ keep same style as profile API
       };
 
-      const res = await axios.post(
-        `http://localhost:3000/api/v1/reset-password/change-password/${userId}`,
+      const res = await api.post(
+        `/reset-password/change-password/${userId}`,
         {
           oldPassword: currentPassword,
           newPassword: newPassword,
@@ -42,20 +41,19 @@ const ChangePasswordForm = ({ userId }) => {
         { headers }
       );
 
-      console.log("Change password response:", res.data);
-      setMessage(res.data.message || "Password changed successfully!");
+      const responseMsg = res?.data?.message || "Password changed successfully!";
+      setMessage(responseMsg);
 
-      // Reset form
+      // ✅ Clear input fields
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+
+      // ✅ dispatch global event if needed
+      window.dispatchEvent(new Event("passwordChanged"));
     } catch (err) {
-      console.error("Change password error:", err.response || err);
-      if (err.response) {
-        setMessage(err.response.data.message || "Something went wrong");
-      } else {
-        setMessage("Network error or server is down");
-      }
+      console.error("Change password error:", err?.response?.data || err);
+      setMessage(err?.response?.data?.message || "Failed to change password.");
     } finally {
       setLoading(false);
     }
@@ -64,7 +62,9 @@ const ChangePasswordForm = ({ userId }) => {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium mb-1 text-gray-400">Current Password</label>
+        <label className="block text-sm font-medium mb-1 text-gray-400">
+          Current Password
+        </label>
         <input
           type="password"
           placeholder="Enter current password"
@@ -74,8 +74,11 @@ const ChangePasswordForm = ({ userId }) => {
           required
         />
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1 text-gray-400">New Password</label>
+        <label className="block text-sm font-medium mb-1 text-gray-400">
+          New Password
+        </label>
         <input
           type="password"
           placeholder="Enter new password"
@@ -85,8 +88,11 @@ const ChangePasswordForm = ({ userId }) => {
           required
         />
       </div>
+
       <div>
-        <label className="block text-sm font-medium mb-1 text-gray-400">Confirm New Password</label>
+        <label className="block text-sm font-medium mb-1 text-gray-400">
+          Confirm New Password
+        </label>
         <input
           type="password"
           placeholder="Re-enter new password"
@@ -97,14 +103,27 @@ const ChangePasswordForm = ({ userId }) => {
         />
       </div>
 
+      {message && (
+        <p
+          className={`text-sm mt-2 text-center ${
+            message.toLowerCase().includes("success")
+              ? "text-green-400"
+              : "text-red-400"
+          }`}
+        >
+          {message}
+        </p>
+      )}
+
       <button
         type="submit"
-        className={`w-full text-white font-semibold rounded-lg py-3 transition duration-300 ease-in-out ${loading ? "bg-gray-700 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"}`}
+        className={`w-full text-white font-semibold rounded-lg py-3 transition duration-300 ease-in-out ${
+          loading ? "bg-gray-700 cursor-not-allowed" : "bg-gray-600 hover:bg-gray-700"
+        }`}
         disabled={loading}
       >
         {loading ? "Changing..." : "Change Password"}
       </button>
-      {message && <p className={`text-sm mt-2 text-center ${message.includes("success") ? "text-green-400" : "text-red-400"}`}>{message}</p>}
     </form>
   );
 };

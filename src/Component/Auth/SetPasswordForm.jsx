@@ -1,48 +1,44 @@
 import React, { useState } from "react";
+import { useSelector } from "react-redux";
+import api from "../../api";
 
-const SetPasswordForm = ({ email, onPasswordSet }) => {
+const SetPasswordForm = ({ email: propEmail, onPasswordSet }) => {
+  const reduxEmail = useSelector((state) => state.auth.email);
+  const email = propEmail || reduxEmail; // ✅ fallback
+
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
     if (!email || !password || !confirmPassword) {
-      alert("Email, password, and confirm password are required");
+      setError("Email, password, and confirm password are required");
       return;
     }
 
     if (password !== confirmPassword) {
       setError("Passwords do not match");
-      alert("Passwords do not match");
       return;
     }
 
     try {
+      setLoading(true);
+      setError("");
+
       const payload = { email, password, confirmPassword };
+      const res = await api.post("/users/set-password", payload);
 
-      const res = await fetch("http://localhost:3000/api/v1/users/set-password", {
-        method: "POST",
-        headers: {
-          "api-key": "kajal",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-
-      if (res.ok) {
+      if (res.status === 200) {
         alert("Password set successfully. Redirecting to login...");
-        if (onPasswordSet) {
-          onPasswordSet();
-        }
+        if (onPasswordSet) onPasswordSet();
       } else {
-        setError(data.message || "Something went wrong");
-        alert(data.message || "Something went wrong");
+        setError(res.data?.message || "Something went wrong");
       }
     } catch (err) {
-      setError("Error connecting to server");
-      alert("Error connecting to server");
+      setError(err.response?.data?.message || "Error connecting to server");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -77,8 +73,9 @@ const SetPasswordForm = ({ email, onPasswordSet }) => {
       <button
         className="bg-white text-black py-2 font-semibold rounded-xl hover:bg-gray-200 transition"
         onClick={handleSubmit}
+        disabled={loading}
       >
-        Set Password
+        {loading ? "Processing..." : "Set Password"}
       </button>
     </div>
   );

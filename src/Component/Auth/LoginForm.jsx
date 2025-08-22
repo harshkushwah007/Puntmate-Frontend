@@ -1,36 +1,37 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { setEmail } from "../../redux/authSlice"; // ✅ redux
 import ContinueSection from "./ContinueSection";
-import axios from "axios";
+import api from "../../api"; // ✅ centralized axios instance
 
 const LoginForm = ({ onSwitchForm }) => {
-  const [email, setEmail] = useState("");
+  const [email, setEmailState] = useState("");
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [loading, setLoading] = useState(false);
+
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const loginWithRole = (role) => {
-    return axios.post(
-      "http://localhost:3000/api/v1/users/login",
-      { email, password, role },
-      {
-        headers: {
-          "api-key": "kajal",
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    return api.post("/users/login", { email, password, role });
   };
 
   const handleSuccess = (response) => {
     const data = response?.data || {};
     const user = data.user || {};
 
+    // ✅ Save to localStorage
     localStorage.setItem("user", JSON.stringify(user));
     if (data.token) localStorage.setItem("token", data.token);
     const userId = user._id || user.id;
     if (userId) localStorage.setItem("userId", userId);
-    // (optional) notify header to refresh if you listen for this
+
+    // ✅ Store email in redux
+    dispatch(setEmail(email));
+
+    // (optional) notify header
     window.dispatchEvent(new Event("userUpdated"));
 
     alert("Login successful!");
@@ -49,8 +50,10 @@ const LoginForm = ({ onSwitchForm }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
+    setLoading(true);
 
     try {
+      // Try normal user login first
       const resUser = await loginWithRole("user");
       handleSuccess(resUser);
     } catch (errUser) {
@@ -70,6 +73,8 @@ const LoginForm = ({ onSwitchForm }) => {
       } else {
         handleError(errUser);
       }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -92,7 +97,7 @@ const LoginForm = ({ onSwitchForm }) => {
           <input
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => setEmailState(e.target.value)}
             className="w-full bg-[#0C0C0C] border border-gray-400 rounded-md px-3 py-2 placeholder:text-xs focus:outline-none"
             placeholder="username@gmail.com"
             required
@@ -120,9 +125,10 @@ const LoginForm = ({ onSwitchForm }) => {
 
         <button
           type="submit"
+          disabled={loading}
           className="w-full bg-white text-black py-2 font-semibold rounded-xl hover:bg-gray-200 transition"
         >
-          Log in
+          {loading ? "Logging in..." : "Log in"}
         </button>
 
         <ContinueSection />

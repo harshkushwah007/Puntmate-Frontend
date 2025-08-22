@@ -1,35 +1,40 @@
 import React, { useState } from "react";
-import axios from "axios";
+import { useDispatch } from "react-redux";
+import { setEmail } from "../../redux/authSlice"; 
+import api from "../../api"; 
 
-const ForgotPasswordForm = ({ onSwitchForm, setUserEmail }) => {
-  const [email, setEmail] = useState("");
+const ForgotPasswordForm = ({ onSwitchForm }) => {
+  const [email, setEmailState] = useState("");
   const [loading, setLoading] = useState(false);
-  const [alert, setAlert] = useState({ type: "", message: "" });
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const dispatch = useDispatch();
 
   const handleSendOtp = async () => {
+    // Basic email validation
+    if (!email.includes("@")) {
+      setErrorMsg("Please enter a valid email address.");
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg("");
+
     try {
-      if (!email.includes("@")) {
-        return setAlert({ type: "error", message: "Enter a valid email" });
-      }
+      const res = await api.post("/users/request-password-reset", { email });
 
-      setLoading(true);
-      setAlert({ type: "", message: "" });
+      // Dispatch the email to the Redux store
+      dispatch(setEmail(email));
 
-      const res = await axios.post(
-        "http://localhost:3000/api/v1/users/forgot-password",
-        { email }
-      );
+      // Handle successful response
+      setErrorMsg(res.data.message);
 
-      setAlert({ type: "success", message: res.data.message });
-      setUserEmail(email);
-
-      // 👉 Go to OTP form
+      // Navigate to the next form
       onSwitchForm("forgot-otp");
     } catch (err) {
-      setAlert({
-        type: "error",
-        message: err.response?.data?.message || "Error sending OTP",
-      });
+      // Handle error response
+      const errMsg = err.response?.data?.message || "Error sending OTP";
+      setErrorMsg(errMsg);
     } finally {
       setLoading(false);
     }
@@ -50,18 +55,14 @@ const ForgotPasswordForm = ({ onSwitchForm, setUserEmail }) => {
             className="w-full bg-[#0C0C0C] border border-gray-400 rounded-md px-3 py-2 placeholder:text-xs focus:outline-none"
             placeholder="username@gmail.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => setEmailState(e.target.value)}
           />
         </div>
 
         {/* Alert Message */}
-        {alert.message && (
-          <p
-            className={`text-sm ${
-              alert.type === "error" ? "text-red-400" : "text-green-400"
-            }`}
-          >
-            {alert.message}
+        {errorMsg && (
+          <p className={`text-sm ${errorMsg.includes("Error") ? "text-red-400" : "text-green-400"}`}>
+            {errorMsg}
           </p>
         )}
 

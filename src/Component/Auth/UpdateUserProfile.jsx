@@ -2,7 +2,9 @@ import React, { useState, useEffect } from "react";
 import { PiCalendarDotsBold } from "react-icons/pi";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import axios from "axios";
+import { useDispatch } from "react-redux";
+import { setEmail } from "../../redux/authSlice"; // ✅ store email globally
+import api from "../../api"; // ✅ centralized axios instance
 import ChangePasswordForm from "./ChangePasswordForm";
 
 const CustomDateInput = React.forwardRef(
@@ -26,15 +28,11 @@ const UpdateUserProfile = () => {
   const [showChangePw, setShowChangePw] = useState(false);
   const [message, setMessage] = useState("");
 
-  const token = localStorage.getItem("token");
+  const dispatch = useDispatch();
+
   const userId = localStorage.getItem("userId");
 
-  const headers = {
-    "api-key": "kajal",
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: token } : {}),
-  };
-
+  // ✅ Fetch user profile
   useEffect(() => {
     const fetchUserData = async () => {
       if (!userId || userId === "undefined") {
@@ -42,11 +40,9 @@ const UpdateUserProfile = () => {
         setLoading(false);
         return;
       }
+
       try {
-        const res = await axios.get(
-          `http://localhost:3000/api/v1/profile/user/${userId}`,
-          { headers }
-        );
+        const res = await api.get(`/profile/user/${userId}`);
         const user = res?.data?.data || res?.data;
         if (!user) throw new Error("Malformed response");
 
@@ -56,6 +52,9 @@ const UpdateUserProfile = () => {
           email: user.email || "",
         });
         setDob(user.dob ? new Date(user.dob) : null);
+
+        // ✅ also update email in redux
+        if (user.email) dispatch(setEmail(user.email));
       } catch (error) {
         console.error("Error fetching user data:", error?.response?.data || error);
         setMessage(error?.response?.data?.message || "Failed to fetch user data");
@@ -65,13 +64,15 @@ const UpdateUserProfile = () => {
     };
 
     fetchUserData();
-  }, [userId, token]);
+  }, [userId, dispatch]);
 
+  // ✅ handle input change
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  // ✅ submit profile updates
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
     setMessage("");
@@ -88,13 +89,9 @@ const UpdateUserProfile = () => {
         email: formData.email,
       };
 
-      const res = await axios.put(
-        `http://localhost:3000/api/v1/profile/user/update/${userId}`,
-        profilePayload,
-        { headers }
-      );
-
+      const res = await api.put(`/profile/user/update/${userId}`, profilePayload);
       const updatedUser = res?.data?.data || res?.data;
+
       if (updatedUser) {
         setFormData({
           fullName: updatedUser.fullName || "",
@@ -103,7 +100,9 @@ const UpdateUserProfile = () => {
         });
         setDob(updatedUser.dob ? new Date(updatedUser.dob) : null);
 
+        // ✅ update localStorage + redux
         localStorage.setItem("user", JSON.stringify(updatedUser));
+        if (updatedUser.email) dispatch(setEmail(updatedUser.email));
         window.dispatchEvent(new Event("userUpdated"));
       }
 
@@ -126,12 +125,16 @@ const UpdateUserProfile = () => {
     <div className="flex justify-center bg-[#262626] items-center min-h-screen p-4 sm:p-6">
       <div className="w-full max-w-lg rounded-xl bg-[#1D1D1D] shadow-2xl p-6 sm:p-8">
         <h2 className="text-3xl font-bold mb-6 text-center text-white">Update Profile</h2>
-        <p className="text-center text-sm text-gray-400 mb-6">Manage your personal information and password securely.</p>
+        <p className="text-center text-sm text-gray-400 mb-6">
+          Manage your personal information and password securely.
+        </p>
 
         {/* Profile Update Form */}
         <form onSubmit={handleProfileSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium mb-1 text-gray-300">Full Name</label>
+            <label className="block text-sm font-medium mb-1 text-gray-300">
+              Full Name
+            </label>
             <input
               type="text"
               name="fullName"
@@ -144,7 +147,9 @@ const UpdateUserProfile = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1 text-gray-300">Email</label>
+            <label className="block text-sm font-medium mb-1 text-gray-300">
+              Email
+            </label>
             <input
               type="email"
               name="email"
@@ -157,7 +162,9 @@ const UpdateUserProfile = () => {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="block text-sm font-medium mb-1 text-gray-300">Date of Birth</label>
+            <label className="block text-sm font-medium mb-1 text-gray-300">
+              Date of Birth
+            </label>
             <DatePicker
               selected={dob}
               onChange={(date) => setDob(date)}
@@ -174,7 +181,15 @@ const UpdateUserProfile = () => {
             />
           </div>
 
-          {message && <p className={`text-sm mt-2 text-center ${message.includes("success") ? "text-green-400" : "text-red-400"}`}>{message}</p>}
+          {message && (
+            <p
+              className={`text-sm mt-2 text-center ${
+                message.includes("success") ? "text-green-400" : "text-red-400"
+              }`}
+            >
+              {message}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -196,7 +211,9 @@ const UpdateUserProfile = () => {
 
         {/* Collapsible ChangePasswordForm */}
         <div
-          className={`overflow-hidden transition-all duration-500 ease-in-out ${showChangePw ? "max-h-96 opacity-100 mt-4" : "max-h-0 opacity-0 mt-0"}`}
+          className={`overflow-hidden transition-all duration-500 ease-in-out ${
+            showChangePw ? "max-h-96 opacity-100 mt-4" : "max-h-0 opacity-0 mt-0"
+          }`}
         >
           <div className="p-4 rounded-lg bg-[#0F0F0F]">
             <ChangePasswordForm userId={userId} />

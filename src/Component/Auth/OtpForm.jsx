@@ -1,42 +1,61 @@
-import axios from "axios";
 import React, { useState } from "react";
+import { useSelector } from "react-redux";
+import api from "../../api";
 
-const OtpForm = ({ email, onOtpVerified }) => {
+const OtpForm = ({ onOtpVerified, purpose }) => {
+  const email = useSelector((state) => state.auth.email); // ✅ get email from Redux
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState({ type: "", message: "" });
 
   const handleVerifyOtp = async () => {
+    if (!otp) {
+      setAlert({ type: "error", message: "OTP is required" });
+      return;
+    }
+    if (!email) {
+      setAlert({
+        type: "error",
+        message: "Email is missing, please sign up again.",
+      });
+      return;
+    }
+
     try {
       setLoading(true);
+      setAlert({ type: "", message: "" });
 
-      const endpoint = "http://localhost:3000/api/v1/users/verify-otp";
+      let endpoint = "";
+      const payload = { email, otp };
 
-      const response = await axios.post(
-        endpoint,
-        {
-          email,
-          otp,
-          purpose: "signup",
-        },
-        {
-          headers: {
-            "api-key": "kajal",
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      if (purpose === "signup" || purpose === "forgot") {
+        endpoint = "/users/verify-otp";
+      } else {
+        setAlert({ type: "error", message: "Invalid form purpose" });
+        return;
+      }
+
+      console.log("Sending OTP verification request:", {
+  endpoint,
+  payload,
+});
+
+      // ✅ API request
+      const response = await api.post(endpoint, payload);
+      
       console.log("OTP verification response:", response.data);
 
-      if (response.data.message === "OTP verified successfully") {
+      if (response.data.message?.toLowerCase().includes("success")) {
         setAlert({ type: "success", message: response.data.message });
-        console.log("Switching to set-password...");
-        onOtpVerified(email);
+        onOtpVerified(otp);
       } else {
         setAlert({ type: "error", message: response.data.message });
       }
     } catch (error) {
-      console.error("OTP verification failed:", error);
+      console.error(
+        "OTP verification failed:",
+        error.response?.data?.message || error.message
+      );
       setAlert({
         type: "error",
         message:
@@ -54,7 +73,6 @@ const OtpForm = ({ email, onOtpVerified }) => {
         <h3 className="text-2xl sm:text-3xl font-semibold text-center">
           Enter code
         </h3>
-
         {alert.message && (
           <div
             className={`text-sm px-4 py-2 rounded-md text-center ${
@@ -64,7 +82,6 @@ const OtpForm = ({ email, onOtpVerified }) => {
             {alert.message}
           </div>
         )}
-
         <div className="flex flex-col gap-1">
           <label className="text-sm sm:text-base text-gray-300">
             Enter the OTP sent to your registered email address
@@ -77,7 +94,6 @@ const OtpForm = ({ email, onOtpVerified }) => {
             placeholder="Enter OTP"
           />
         </div>
-
         <button
           onClick={handleVerifyOtp}
           className="w-full bg-white text-black py-2 font-semibold rounded-xl hover:bg-gray-200 transition"
@@ -85,11 +101,10 @@ const OtpForm = ({ email, onOtpVerified }) => {
         >
           {loading ? "Verifying..." : "Verify OTP"}
         </button>
-
         <p className="text-xs sm:text-sm text-center mt-10 text-gray-300">
           By confirming, you agree to our{" "}
           <span className="underline">Terms & Conditions</span> and{" "}
-          <span className="underline">Privacy Policy.</span>
+          <span className="underline">Privacy Policy.</span>{" "}
         </p>
       </div>
     </div>

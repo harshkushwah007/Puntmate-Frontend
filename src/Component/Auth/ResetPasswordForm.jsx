@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 
-const ResetPasswordForm = ({onSwitchForm }) => {
+const ResetPasswordForm = ({ onSwitchForm }) => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -15,14 +15,19 @@ const ResetPasswordForm = ({onSwitchForm }) => {
       return alert("Passwords do not match.");
     }
 
-    try {
-      setLoading(true);
+    setLoading(true);
 
+    try {
+      const headers = {
+        "Content-Type": "application/json",
+        "api-key": "kajal",
+      };
       const res = await axios.post(
-        `http://localhost:3000/api/v1/reset-password/change-password/${userId}`,
+        `http://localhost:3000/api/v1/users/reset-password`,
         {
           password,
-        }
+        },
+        { headers }
       );
 
       alert(res.data.message || "Password reset successfully.");

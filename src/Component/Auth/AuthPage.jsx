@@ -1,6 +1,4 @@
 import React, { useState } from "react";
-// import signUpBg from "../../assets/Image/SignUpImg/SignUp.png";
-// import horseLogo from "../../assets/Image/SignUpImg/horse.png";
 import LoginForm from "./LoginForm";
 import SignupForm from "./SignupForm";
 import OtpForm from "./OtpForm";
@@ -9,7 +7,6 @@ import ForgotPasswordForm from "./ForgotPasswordForm";
 import SetPasswordForm from "./SetPasswordForm";
 
 const signupBg = "https://res.cloudinary.com/dqacezsc5/image/upload/v1754648859/SignUp_jxsfbu.jpg"
-
 const horseLogo = "https://res.cloudinary.com/dqacezsc5/image/upload/v1754648859/horse_aqkowv.png"
 
 const AuthPage = () => {
@@ -28,20 +25,17 @@ const AuthPage = () => {
             setUserEmail={setUserEmail}
           />
         );
-
-        
-
       
-    case "signup-otp": 
-      return (
-        <OtpForm
-          email={userEmail}
-      onOtpVerified={() => {
-        setUserEmail(userEmail);
-        setCurrentForm("set-password");
-      }}
-        />
-      );
+      case "signup-otp": 
+        return (
+          <OtpForm
+            email={userEmail}
+            onOtpVerified={() => {
+              setCurrentForm("set-password");
+            }}
+            purpose="signup"
+          />
+        );
 
       case "set-password":
         return (
@@ -67,7 +61,7 @@ const AuthPage = () => {
           <OtpForm
             email={userEmail}
             onOtpVerified={() => setCurrentForm("reset")}
-            // mode="forgot"
+            purpose="forgot"
           />
         );
 
@@ -90,7 +84,6 @@ const AuthPage = () => {
           className="h-32 sm:h-40 md:h-60 object-contain"
         />
       </div>
-
       <div className="w-full sm:w-auto">{renderForm()}</div>
     </div>
   );

@@ -2,8 +2,10 @@ import React, { useState } from "react";
 import { PiCalendarDotsBold } from "react-icons/pi";
 import DatePicker from "react-datepicker";
 import ContinueSection from "./ContinueSection";
-import axios from "axios";
 import "react-datepicker/dist/react-datepicker.css";
+import api from "../../api"
+import { useDispatch } from "react-redux";
+import { setEmail } from "../../redux/authSlice";
 
 const CustomDateInput = React.forwardRef(
   ({ value, onClick, className, ...rest }, ref) => (
@@ -21,13 +23,16 @@ const CustomDateInput = React.forwardRef(
   )
 );
 
-const SignupForm = ({ onSwitchForm, setUserEmail }) => {
+const SignupForm = ({ onSwitchForm }) => {
   const [fullName, setFullName] = useState("");
   const [dob, setDob] = useState(null);
-  const [email, setEmail] = useState("");
+  const [email, setLocalEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState({ message: "", type: "" });
 
+  const dispatch = useDispatch();
+
+  // 👉 Calculate age
   const getAge = (birthDate) => {
     const today = new Date();
     const birth = new Date(birthDate);
@@ -39,6 +44,7 @@ const SignupForm = ({ onSwitchForm, setUserEmail }) => {
     return age;
   };
 
+  // 👉 Handle signup
   const handleSignup = async () => {
     if (!fullName || !dob || !email) {
       setAlert({ message: "Please fill in all fields.", type: "error" });
@@ -58,29 +64,26 @@ const SignupForm = ({ onSwitchForm, setUserEmail }) => {
     setAlert({ message: "", type: "" });
 
     try {
-      const response = await axios.post(
-        "http://localhost:3000/api/v1/users/register",
-        {
-          fullName,
-          dob,
-          email,
-        },
-          {
-    headers: {
-      "api-key": "kajal",
-      "Content-Type": "application/json"
-    }
-  }
-      );
+      // ✅ use our api.js baseURL
+      const response = await api.post("/users/register", {
+        fullName,
+        dob,
+        email,
+      });
 
       console.log(response.data);
+
       setAlert({
         message: "Signup successful! Please verify your email.",
         type: "success",
       });
 
-      setUserEmail(email);
-        onSwitchForm("signup-otp");
+      // ✅ save email in Redux
+      dispatch(setEmail(email));
+onSwitchForm("signup-otp");
+
+      // ✅ go to OTP form
+      onSwitchForm("signup-otp");
     } catch (error) {
       const errMsg =
         error?.response?.data?.message || "Signup failed. Please try again.";
@@ -98,6 +101,7 @@ const SignupForm = ({ onSwitchForm, setUserEmail }) => {
           Sign Up
         </h3>
 
+        {/* Alert */}
         {alert.message && (
           <div
             className={`text-sm text-center px-3 py-2 rounded-md ${
@@ -110,6 +114,7 @@ const SignupForm = ({ onSwitchForm, setUserEmail }) => {
           </div>
         )}
 
+        {/* Name */}
         <div className="flex flex-col gap-1">
           <label className="text-sm sm:text-base">Name</label>
           <input
@@ -121,6 +126,7 @@ const SignupForm = ({ onSwitchForm, setUserEmail }) => {
           />
         </div>
 
+        {/* DOB */}
         <div className="flex flex-col gap-1">
           <label className="text-sm sm:text-base">Date of birth</label>
           <div className="relative w-full">
@@ -132,23 +138,24 @@ const SignupForm = ({ onSwitchForm, setUserEmail }) => {
               showYearDropdown
               dropdownMode="scroll"
               maxDate={new Date()}
-              yearDropdownItemNumber={100} // Show 100 years
-              scrollableYearDropdown // Enable scroll
-              calendarClassName="custom-datepicker"
+              yearDropdownItemNumber={100}
+              scrollableYearDropdown
+              calendarClassName="custom-datepicker" 
               wrapperClassName="w-full"
               customInput={React.createElement(CustomDateInput, {
-                className: "w-full",
+                className: "w-full"
               })}
             />
           </div>
         </div>
 
+        {/* Email */}
         <div className="flex flex-col gap-1">
           <label className="text-sm sm:text-base">E-mail</label>
           <input
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => setLocalEmail(e.target.value)}
             className="w-full bg-[#0C0C0C] border border-gray-400 rounded-md px-3 py-2 placeholder:text-xs focus:outline-none"
             placeholder="username@gmail.com"
           />
@@ -158,6 +165,7 @@ const SignupForm = ({ onSwitchForm, setUserEmail }) => {
           A verification code will be sent to your registered email address.
         </span>
 
+        {/* Signup Button */}
         <button
           className="w-full bg-white text-black py-2 font-semibold rounded-xl hover:bg-gray-200 transition"
           onClick={handleSignup}
