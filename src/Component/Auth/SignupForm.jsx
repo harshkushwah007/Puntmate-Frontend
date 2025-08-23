@@ -80,7 +80,6 @@ const SignupForm = ({ onSwitchForm }) => {
 
       // ✅ save email in Redux
       dispatch(setEmail(email));
-onSwitchForm("signup-otp");
 
       // ✅ go to OTP form
       onSwitchForm("signup-otp");

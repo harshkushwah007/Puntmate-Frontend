@@ -6,12 +6,15 @@ import ResetPasswordForm from "./ResetPasswordForm";
 import ForgotPasswordForm from "./ForgotPasswordForm";
 import SetPasswordForm from "./SetPasswordForm";
 
-const signupBg = "https://res.cloudinary.com/dqacezsc5/image/upload/v1754648859/SignUp_jxsfbu.jpg"
-const horseLogo = "https://res.cloudinary.com/dqacezsc5/image/upload/v1754648859/horse_aqkowv.png"
+const signupBg =
+  "https://res.cloudinary.com/dqacezsc5/image/upload/v1754648859/SignUp_jxsfbu.jpg";
+const horseLogo =
+  "https://res.cloudinary.com/dqacezsc5/image/upload/v1754648859/horse_aqkowv.png";
 
 const AuthPage = () => {
   const [currentForm, setCurrentForm] = useState("login");
-  const [userEmail, setUserEmail] = useState("");
+  const [userEmail, setUserEmail] = useState("" );
+    const [otpValue, setOtpValue] = useState(""); // <-- Add this state
 
   const renderForm = () => {
     switch (currentForm) {
@@ -25,8 +28,8 @@ const AuthPage = () => {
             setUserEmail={setUserEmail}
           />
         );
-      
-      case "signup-otp": 
+
+      case "signup-otp":
         return (
           <OtpForm
             email={userEmail}
@@ -46,7 +49,13 @@ const AuthPage = () => {
         );
 
       case "reset":
-        return <ResetPasswordForm userEmail={userEmail} onSwitchForm={setCurrentForm} />;
+        return (
+          <ResetPasswordForm
+            userEmail={userEmail}
+            otpValue={otpValue} 
+            onSwitchForm={setCurrentForm}
+          />
+        );
 
       case "forgot":
         return (
@@ -60,7 +69,11 @@ const AuthPage = () => {
         return (
           <OtpForm
             email={userEmail}
-            onOtpVerified={() => setCurrentForm("reset")}
+            onOtpVerified={(otp) => {
+              // <-- Capture the OTP from the child component
+              setOtpValue(otp); // <-- Store the OTP
+              setCurrentForm("reset"); // <-- Switch the form
+            }}
             purpose="forgot"
           />
         );

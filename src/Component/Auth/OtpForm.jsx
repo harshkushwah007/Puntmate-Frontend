@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import api from "../../api";
 
 const OtpForm = ({ onOtpVerified, purpose }) => {
-  const email = useSelector((state) => state.auth.email); // ✅ get email from Redux
+  const email = useSelector((state) => state.auth.email);
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState({ type: "", message: "" });
@@ -28,8 +28,11 @@ const OtpForm = ({ onOtpVerified, purpose }) => {
       let endpoint = "";
       const payload = { email, otp };
 
-      if (purpose === "signup" || purpose === "forgot") {
+         if (purpose === "signup") {
         endpoint = "/users/verify-otp";
+      } else if (purpose === "forgot") {
+        // Correct endpoint for forgot password flow
+        endpoint = "/users/reset-password";
       } else {
         setAlert({ type: "error", message: "Invalid form purpose" });
         return;

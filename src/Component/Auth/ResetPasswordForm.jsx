@@ -25,7 +25,9 @@ const ResetPasswordForm = ({ onSwitchForm }) => {
       const res = await axios.post(
         `http://localhost:3000/api/v1/users/reset-password`,
         {
-          password,
+          email: userEmail,   // ✅ include email
+          otp: otpValue,      // ✅ include otp
+          newPassword: password,  
         },
         { headers }
       );
