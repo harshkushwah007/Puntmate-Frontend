@@ -1,43 +1,81 @@
 import React from "react";
 
-const Entries = () => {
-  return (
-    <div>
-      <div className="flex flex-col gap-1 py-4">
-        {[1, 2, 3, 4].map((round) => (
-          <div
-            key={round}
-            className="flex flex-col sm:flex-row sm:justify-around sm:items-center bg-[#565656] p-2 w-full "
-          >
-            <p className="text-white font-medium text-sm sm:text-base text-center sm:text-left mb-2 sm:mb-0">
-              {round} {round === 1 ? "st" : round === 2 ? "nd" : round === 3 ? "rd" : "th"}
-            </p>
-            <div className="flex flex-wrap justify-center gap-1 sm:gap-2 text-[10px] sm:text-sm">
-              <span className="px-2 py-1 bg-red-700 text-white">1</span>
-              <span className="px-2 py-1 bg-black text-white">2</span>
-              <span className="px-2 py-1 border border-white text-white">3</span>
-              <span className="px-2 py-1 bg-blue-800 text-white">4</span>
-              <span className="px-2 py-1 bg-green-500 text-white">5</span>
-              <span className="px-2 py-1 bg-green-900 text-white">6</span>
-              <span className="px-2 py-1 bg-blue-400 text-white">7</span>
-              <span className="px-2 py-1 bg-pink-400 text-white">8</span>
-              <span className="px-2 py-1 bg-green-700 text-white">9</span>
-              <span className="px-2 py-1 bg-red-500 text-white">10</span>
-              <span className="px-2 py-1 bg-orange-500 text-white">11</span>
-              <span className="px-2 py-1 bg-blue-300 text-white">12</span>
-            </div>
-          </div>
-        ))}
+const numbersList = [
+  { num: 1, color: "bg-red-700" },
+  { num: 2, color: "bg-black" },
+  { num: 3, color: "border border-white" },
+  { num: 4, color: "bg-blue-800" },
+  { num: 5, color: "bg-green-500" },
+  { num: 6, color: "bg-green-900" },
+  { num: 7, color: "bg-blue-400" },
+  { num: 8, color: "bg-pink-400" },
+  { num: 9, color: "bg-green-700" },
+  { num: 10, color: "bg-red-500" },
+  { num: 11, color: "bg-orange-500" },
+  { num: 12, color: "bg-blue-300" },
+];
 
-        <div className="flex justify-center items-center mt-4">
-          <button
-            type="submit"
-            className="bg-white px-10 sm:px-20 py-2 text-black rounded-lg text-xs sm:text-sm font-semibold hover:bg-gray-200 transition"
-          >
-            Analyse
-          </button>
+const Entries = ({ count, onEntriesChange }) => {
+  // rows = [{ position: 1, numbers: [] }, ...]
+  const [rows, setRows] = React.useState(() =>
+    Array.from({ length: count }, (_, i) => ({ position: i + 1, numbers: [] }))
+  );
+
+  // Reset rows when `count` changes (e.g., different bet type)
+  React.useEffect(() => {
+    setRows(Array.from({ length: count }, (_, i) => ({ position: i + 1, numbers: [] })));
+  }, [count]);
+
+  // Notify parent any time rows change
+  React.useEffect(() => {
+    onEntriesChange?.(rows);
+  }, [rows, onEntriesChange]);
+
+  const toggle = (position, num) => {
+    setRows((prev) =>
+      prev.map((r) =>
+        r.position === position
+          ? {
+              ...r,
+              numbers: r.numbers.includes(num)
+                ? r.numbers.filter((n) => n !== num)
+                : [...r.numbers, num],
+            }
+          : r
+      )
+    );
+  };
+
+  const ordinal = (n) => (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
+
+  return (
+    <div className="flex flex-col gap-1 py-4">
+      {rows.map((row) => (
+        <div
+          key={row.position}
+          className="flex flex-col sm:flex-row sm:justify-around sm:items-center bg-[#565656] p-2 w-full"
+        >
+          <p className="text-white font-medium text-sm sm:text-base text-center sm:text-left mb-2 sm:mb-0">
+            {row.position}
+            {ordinal(row.position)}
+          </p>
+
+          <div className="flex flex-wrap justify-center gap-1 sm:gap-2 text-[10px] sm:text-sm">
+            {numbersList.map(({ num, color }) => (
+              <button
+                key={num}
+                type="button"
+                onClick={() => toggle(row.position, num)}
+                className={`px-2 py-1 text-white ${color} rounded ${
+                  row.numbers.includes(num) ? "ring-2 ring-green-500" : ""
+                }`}
+              >
+                {num}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      ))}
     </div>
   );
 };

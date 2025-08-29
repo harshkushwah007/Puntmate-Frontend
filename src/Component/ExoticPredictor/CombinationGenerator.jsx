@@ -1,8 +1,47 @@
-import React from "react";
+import React, { useState } from "react";
 import RaceCard from "../Cards/RaceCard";
+import api from "../../api"; // ✅ centralized axios instance
 
 const CombinationGenerator = () => {
-  const repeatCount = 4;
+  const [betType, setBetType] = useState("Quinella");
+  const [minRaces, setMinRaces] = useState(50);
+  const [numCombinations, setNumCombinations] = useState(2);
+  const [combinations, setCombinations] = useState([]); // store API response
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("You must be logged in to generate combinations.");
+      return;
+    }
+    setLoading(true);
+    setErrorMsg("");
+
+    try {
+      const res = await api.post(
+        "/combinations/generate",
+        {
+          betType,
+          minRaces,
+          numCombinations,
+        },
+        {
+          headers: { Authorization: `Bearer ${token}` }, 
+        }
+      );
+      console.log("API response:", res.data);
+      
+      setCombinations(res.data.combinations || []);
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(err?.response?.data?.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="bg-[#1d1d1d] p-4 sm:p-6 rounded-xl w-full mx-auto">
@@ -15,86 +54,90 @@ const CombinationGenerator = () => {
 
       <div className="flex justify-center">
         <div className="bg-[#1D1D1D] p-4 sm:p-6 rounded-lg w-full max-w-md">
-          <form className="space-y-4 w-full text-xs sm:text-sm">
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-4 w-full text-xs sm:text-sm"
+          >
+            {/* Bet Type */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
               <label className="text-white">Bet Type:</label>
               <select
                 className="bg-[#3F3F3F] text-center w-full sm:w-28 py-2 rounded-lg text-white"
-                name="bet-type"
-                id="bet-type"
+                value={betType}
+                onChange={(e) => setBetType(e.target.value)}
               >
-                <option value="quinella">Quinella</option>
-                <option value="trifecta">Trifecta</option>
-                <option value="first-four">First Four</option>
+                <option value="Quinella">Quinella</option>
+                <option value="Trifecta">Trifecta</option>
+                <option value="Exacta">First Four</option>
               </select>
             </div>
 
+            {/* Min Races */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
               <label className="text-white">
                 Min. races since last occurrence:
               </label>
               <input
-                className="bg-[#3F3F3F] text-center w-full sm:w-28 py-2 rounded-lg text-white"
+                className="no-spinner bg-[#3F3F3F] text-center w-full sm:w-28 py-2 rounded-lg text-white"
                 type="number"
-                value="50"
-                readOnly
+                value={minRaces}
+                onChange={(e) => setMinRaces(Number(e.target.value))}
               />
             </div>
 
+            {/* Number of Combinations */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
               <label className="text-white">No. of combinations:</label>
               <input
-                className="bg-[#3F3F3F] text-center w-full sm:w-28 py-2 rounded-lg text-white"
+                className="no-spinner bg-[#3F3F3F] text-center w-full sm:w-28 py-2 rounded-lg text-white"
                 type="number"
-                value="4"
-                readOnly
+                value={numCombinations}
+                onChange={(e) => setNumCombinations(Number(e.target.value))}
               />
             </div>
 
+            {/* Submit */}
             <div className="flex justify-center">
               <button
                 type="submit"
+                disabled={loading}
                 className="bg-white px-10 sm:px-20 py-2 text-black rounded-lg text-xs sm:text-sm font-semibold hover:bg-gray-200"
               >
-                Generate
+                {loading ? "Generating..." : "Generate"}
               </button>
             </div>
           </form>
         </div>
       </div>
 
-      <div className="relative p-4 bg-[#1D1D1D] pt-0 rounded-b-xl">
-          <button
-            onClick={() => {
-              const container = document.getElementById("racecard-scroll");
-              container.scrollBy({ left: -300, behavior: "smooth" });
-            }}
-            className="absolute left-2 top-1/2 transform -translate-y-1/2 z-10 bg-black/40 p-2 rounded-full text-white sm:hidden"
-          >
-            &#10094;
-          </button>
+      {/* Error */}
+      {errorMsg && <p className="text-red-400 text-center mt-2">{errorMsg}</p>}
 
-          <button
-            onClick={() => {
-              const container = document.getElementById("racecard-scroll");
-              container.scrollBy({ left: 300, behavior: "smooth" });
-            }}
-            className="absolute right-2 top-1/2 transform -translate-y-1/2 z-10 bg-black/40 p-2 rounded-full text-white sm:hidden"
-          >
-            &#10095;
-          </button>
+      {/* Display Response */}
+      <div className="relative p-4 bg-[#1D1D1D] pt-0 rounded-b-xl">
+        {combinations.length > 0 ? (
           <div
             id="racecard-scroll"
             className="flex gap-4 overflow-x-auto scroll-smooth sm:grid sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 sm:overflow-visible"
           >
-            {[...Array(repeatCount)].map((_, index) => (
-              <div key={index} className="flex-shrink-0 w-72 sm:w-full">
-                <RaceCard key={index} />
-              </div>
-            ))}
+            {combinations.map((combo, index) => {
+              console.log("Combo inside map:", combo);
+              return (
+                <div key={index} className="flex-shrink-0 w-72 sm:w-full">
+                  <RaceCard
+                    combination={combo.numbers.join("-")}
+                    summary={`Bet Type: ${combo.betType} | ${combo.percentage}% (last ${combo.racesSince} races)`}
+                  />
+                </div>
+              );
+            })}
           </div>
-        </div>
-
+        ) : (
+          <p className="text-gray-400 text-sm text-center">
+            No combinations yet
+          </p>
+        )}
+      </div>
     </div>
   );
 };

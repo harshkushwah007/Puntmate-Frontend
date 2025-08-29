@@ -31,8 +31,7 @@ const OtpForm = ({ onOtpVerified, purpose }) => {
          if (purpose === "signup") {
         endpoint = "/users/verify-otp";
       } else if (purpose === "forgot") {
-        // Correct endpoint for forgot password flow
-        endpoint = "/users/reset-password";
+        endpoint = "/users/otp-verification";
       } else {
         setAlert({ type: "error", message: "Invalid form purpose" });
         return;

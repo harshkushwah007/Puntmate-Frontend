@@ -23,6 +23,9 @@ const Header = () => {
 
   const handleLogout = () => {
     localStorage.removeItem("user");
+    localStorage.removeItem("token")
+    localStorage.removeItem("userId");
+  window.location.reload();
     setUserName("");
     setUserImage("");
     navigate("/login");

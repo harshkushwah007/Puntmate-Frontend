@@ -14,6 +14,7 @@ const LoginForm = ({ onSwitchForm }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
+
   const loginWithRole = (role) => {
     return api.post("/users/login", { email, password, role });
   };

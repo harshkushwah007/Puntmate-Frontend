@@ -6,6 +6,9 @@ const ResultInput = ({
   type = "number",
   width = "w-[20%]",
   showSearchIcon = false,
+  value,
+  name,
+  onChange,
 }) => {
   return (
     <div className={`relative ${width}`}>
@@ -17,12 +20,12 @@ const ResultInput = ({
       <input
         type={type}
         placeholder={placeholder}
-        className={` appearance-none 
-             [&::-webkit-outer-spin-button]:appearance-none 
-             [&::-webkit-inner-spin-button]:appearance-none 
-             placeholder-[#c8c8c8] outline-none py-3 px-3 ${
+        name={name}
+        value={value}
+        onChange={onChange}
+        className={`placeholder-[#c8c8c8] outline-none py-3 px-3 ${
                showSearchIcon ? "pl-9" : "pl-3"
-             } rounded-xl text-sm bg-[#464646] w-full`}
+             } no-spinner rounded-xl text-sm bg-[#464646] w-full`}
         onWheel={(e) => e.target.blur()}
       />
     </div>
